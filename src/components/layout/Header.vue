@@ -21,6 +21,8 @@ const isScrolled = ref(false);
 const isHidden = ref(false);
 const lastScrollY = ref(0);
 const isMobileMenuOpen = ref(false);
+const isSearchOpen = ref(false);
+const searchQuery = ref("");
 
 const navLinks = [
   { name: "Accueil", path: "/" },
@@ -41,6 +43,7 @@ const handleScroll = () => {
     // Scrolling down & not at top
     isHidden.value = true;
     isMobileMenuOpen.value = false; // Close mobile menu on scroll down
+    isSearchOpen.value = false; // Close search on scroll down
   } else {
     // Scrolling up
     isHidden.value = false;
@@ -52,6 +55,24 @@ const handleScroll = () => {
 const handleLogout = async () => {
   await authStore.logout();
   router.push("/login");
+};
+
+const toggleSearch = () => {
+  isSearchOpen.value = !isSearchOpen.value;
+  if (isSearchOpen.value) {
+    // Focus input next tick
+    setTimeout(() => {
+      document.getElementById("nav-search-input")?.focus();
+    }, 100);
+  }
+};
+
+const submitSearch = () => {
+  if (searchQuery.value.trim()) {
+    router.push({ path: "/products", query: { search: searchQuery.value } });
+    isSearchOpen.value = false;
+    searchQuery.value = "";
+  }
 };
 
 onMounted(() => {
@@ -108,9 +129,14 @@ onUnmounted(() => {
 
       <!-- Icons -->
       <div class="flex items-center space-x-3 sm:space-x-4 md:space-x-6">
-        <button class="hover:text-accent-gold transition-colors p-1.5">
-          <Search :size="18" class="sm:hidden" />
-          <Search :size="20" class="hidden sm:block" />
+        <button
+          @click="toggleSearch"
+          class="hover:text-accent-gold transition-colors p-1.5 focus:outline-none"
+          aria-label="Rechercher"
+        >
+          <Search v-if="!isSearchOpen" :size="18" class="sm:hidden" />
+          <Search v-if="!isSearchOpen" :size="20" class="hidden sm:block" />
+          <X v-else :size="20" />
         </button>
         <router-link to="/cart" class="relative group p-1.5">
           <ShoppingBag
@@ -164,6 +190,41 @@ onUnmounted(() => {
         </button>
       </div>
     </div>
+
+    <!-- Search Overlay -->
+    <transition
+      enter-active-class="transition duration-300 ease-out"
+      enter-from-class="opacity-0 -translate-y-4"
+      enter-to-class="opacity-100 translate-y-0"
+      leave-active-class="transition duration-200 ease-in"
+      leave-from-class="opacity-100 translate-y-0"
+      leave-to-class="opacity-0 -translate-y-4"
+    >
+      <div
+        v-if="isSearchOpen"
+        class="absolute top-full left-0 w-full bg-white shadow-lg border-t border-gray-100 py-6 px-4 z-40"
+      >
+        <div class="container mx-auto max-w-3xl relative">
+          <input
+            id="nav-search-input"
+            v-model="searchQuery"
+            @keyup.enter="submitSearch"
+            type="text"
+            placeholder="Rechercher un produit (collier, bague, etc)..."
+            class="w-full pl-6 pr-14 py-3 sm:py-4 bg-gray-50 border-none rounded-full text-base sm:text-lg outline-none focus:ring-2 focus:ring-accent-gold/20 transition-all font-medium text-luxury-black placeholder-gray-400 shadow-inner"
+          />
+          <button
+            @click="submitSearch"
+            class="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-accent-gold text-white rounded-full hover:bg-luxury-gold transition-colors shadow-md group"
+          >
+            <Search
+              :size="20"
+              class="group-hover:scale-110 transition-transform"
+            />
+          </button>
+        </div>
+      </div>
+    </transition>
 
     <!-- Mobile Menu -->
     <transition

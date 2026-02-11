@@ -32,23 +32,46 @@ export const useEcommerceStore = defineStore('ecommerce', {
     async fetchProducts(params = {}) {
       this.loading = true;
       try {
-        const response = await api.get('/products', { params });
-        // console.log(response.data.data );
-        // Handle pagination
+        // Build query parameters
+        const queryParams = {
+          page: params.page || 1,
+          per_page: params.per_page || 12,
+          search: params.search || '',
+          category_id: params.category_id || null,
+          min_price: params.min_price || null,
+          max_price: params.max_price || null,
+          in_stock: params.in_stock || null,
+          sort_by: params.sort_by || 'created_at',
+          sort_order: params.sort_order || 'desc'
+        };
+
+        // Remove null/empty values
+        Object.keys(queryParams).forEach(key => {
+          if (queryParams[key] === null || queryParams[key] === '') {
+            delete queryParams[key];
+          }
+        });
+
+        const response = await api.get('/products', { params: queryParams });
+        
+        // Map products with formatted data
         this.products = response.data.data.map(product => ({
           ...product,
           image: product.primary_image?.image_path 
             ? this.getImageUrl(product.primary_image.image_path)
-            : 'https://via.placeholder.com/300', // Fallback or placeholder
+            : 'https://via.placeholder.com/300',
           category: product.category?.name || 'Inconnu',
           rating: 5.0
         }));
         
+        // Update pagination info
         this.pagination = {
           current_page: response.data.current_page,
           last_page: response.data.last_page,
           total: response.data.total
         };
+
+        return response.data;
       } catch (err) {
         this.error = err.message || 'Failed to fetch products';
         console.error(err);
